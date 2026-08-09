@@ -1,0 +1,98 @@
+# ipsi
+
+Integrated Phenotypic Selection Index for multi-trait selection under abiotic stress.
+
+Secondary traits differ in how they act on yield. Some act directly, some act
+through other traits, and some carry variation independent of yield altogether.
+Path coefficient analysis weights the first group. Principal component analysis
+weights the third. Neither weights all of them. `ipsi` averages the two
+normalized weight vectors so that all three are retained.
+
+The target trait is needed to **derive** the weights but not to **apply** them,
+so the index can be used in early-generation nurseries where yield cannot be
+measured reliably.
+
+## Install
+
+```r
+# install.packages("remotes")
+remotes::install_github("Nelimor/ipsi")
+```
+
+## Use
+
+```r
+library(ipsi)
+
+d  <- read.csv(system.file("extdata", "hs_blups.csv", package = "ipsi"))
+tr <- c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB")
+
+fit <- ipsi(d,
+            traits    = tr,
+            target    = "GY",
+            direction = c("l", "l", "h", "l", "l", "l", "l"),
+            id        = "GENOTYPE")
+
+fit
+summary(fit)
+plot(fit)
+```
+
+`direction` says whether higher (`"h"`) or lower (`"l"`) values are desirable.
+There is no default, because a wrong direction silently reverses that trait's
+contribution and is the commonest way to produce a meaningless index.
+
+### Selection
+
+```r
+sel <- ipsi_select(fit, d, intensity = 0.185, h2 = 0.683)
+sel
+```
+
+Returns the selection differential for every trait on the original and
+standardized scales, and the predicted genetic advance for the target trait
+from the breeder's equation.
+
+### Applying weights elsewhere
+
+Weights are specific to the population and environment they were derived in.
+To apply an existing set to a new population where the target was not measured:
+
+```r
+w   <- ipsi_weights(calibration_data, traits = tr, target = "GY")
+new <- ipsi(nursery_data, traits = tr, direction = c("l","l","h","l","l","l","l"),
+            weights = w)
+```
+
+### Diagnostics
+
+```r
+ipsi_diagnose(fit)
+```
+
+Path coefficients are standardized partial regression coefficients, so
+inference on them assumes normal, homoscedastic residuals. This reports
+Shapiro-Wilk and Breusch-Pagan tests, then re-estimates the coefficients with
+HC3 standard errors and a percentile bootstrap. Agreement among the three means
+the coefficients are not artefacts of assumption failure.
+
+## Method
+
+For each secondary trait *t*:
+
+1. **Path weight**: |standardized direct effect on the target| from a multiple
+   regression of the target on all secondary traits, normalized to sum to one.
+2. **PC1 weight**: squared loading on the first principal component of the
+   secondary traits, target excluded, divided by the sum of squared loadings.
+3. **Integrated weight**: W(t) = ½ (path weight + PC1 weight).
+
+Traits are standardized, then oriented so that higher is better, and the index
+is the weighted sum. A higher score always indicates a more desirable genotype.
+
+## Reference
+
+[Manuscript citation to be added on acceptance.]
+
+## Licence
+
+MIT

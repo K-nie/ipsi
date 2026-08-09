@@ -1,0 +1,21 @@
+citHeader("To cite the ipsi package in publications, please cite both the software and the paper describing the method:")
+
+bibentry(
+  bibtype  = "Manual",
+  title    = "ipsi: Integrated Phenotypic Selection Index for Multi-Trait Selection",
+  author   = c(person("C.", "Nelimor",
+                      comment = c(ORCID = "0000-0001-5112-4917"))),
+  year     = "2026",
+  note     = "R package version 0.1.0",
+  url      = "https://github.com/Nelimor/ipsi",
+  doi      = "10.5281/zenodo.XXXXXXX"
+)
+
+bibentry(
+  bibtype  = "Unpublished",
+  title    = "Functional weighting of secondary traits for indirect selection in maize under heat and combined drought and heat stress",
+  author   = c(person("C.", "Nelimor",
+                      comment = c(ORCID = "0000-0001-5112-4917"))),
+  year     = "2026",
+  note     = "Manuscript in preparation"
+)

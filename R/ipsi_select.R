@@ -1,0 +1,96 @@
+#' Selection differentials and predicted genetic advance
+#'
+#' Applies a selection intensity to a fitted index and returns the selection
+#' differential for every trait, together with the predicted response for the
+#' target trait when a heritability is supplied.
+#'
+#' Predicted genetic advance uses the breeder's equation, GA = h2 * S, where S
+#' is the phenotypic selection differential and h2 the heritability of the
+#' target trait (Lush 1937; Falconer and Mackay 1996). Genetic advance as a
+#' percentage of the mean follows Johnson et al. (1955).
+#'
+#' @param object An object of class \code{ipsi}.
+#' @param data The data frame used to fit the index, in its original row order.
+#' @param n Number of genotypes to select. Give either \code{n} or
+#'   \code{intensity}.
+#' @param intensity Selection intensity as a proportion, for example 0.185.
+#' @param h2 Optional heritability of the target trait, used for predicted
+#'   genetic advance.
+#'
+#' @return An object of class \code{ipsi_selection} holding the selected
+#'   genotype identifiers, a table of selection differentials by trait on the
+#'   original and standardized scales, and, when \code{h2} is supplied, the
+#'   predicted genetic advance for the target trait.
+#'
+#' @examples
+#' \dontrun{
+#' sel <- ipsi_select(fit, hs_blups, intensity = 0.185, h2 = 0.683)
+#' sel
+#' }
+#' @export
+ipsi_select <- function(object, data, n = NULL, intensity = NULL, h2 = NULL) {
+
+  stopifnot(inherits(object, "ipsi"), is.data.frame(data))
+  if (is.null(n) && is.null(intensity))
+    stop("supply either `n` or `intensity`")
+  if (nrow(data) != object$n)
+    stop("`data` must have the same rows, in the same order, as the data used to fit")
+
+  N <- nrow(data)
+  if (is.null(n)) n <- max(1L, round(intensity * N))
+  if (n >= N) stop("`n` must be smaller than the number of genotypes")
+
+  ## scores are sorted by rank and carry the original row index
+  sel_rows  <- object$scores$.row[seq_len(n)]
+  sel_names <- object$scores$id[seq_len(n)]
+
+  cols <- c(object$traits, object$target)
+  d <- data[, cols, drop = FALSE]
+
+  mu  <- colMeans(d)
+  sdv <- apply(d, 2, stats::sd)
+  sel <- colMeans(d[sel_rows, , drop = FALSE])
+
+  tab <- data.frame(
+    trait           = names(mu),
+    population      = as.numeric(mu),
+    selected        = as.numeric(sel),
+    differential    = as.numeric(sel - mu),
+    standardized    = as.numeric((sel - mu) / sdv),
+    percent_of_mean = as.numeric(100 * (sel - mu) / abs(mu)),
+    row.names = NULL, stringsAsFactors = FALSE)
+
+  ## report differentials in the desirable direction for each trait
+  sgn <- ifelse(object$direction[tab$trait] == "h", 1, -1)
+  sgn[is.na(sgn)] <- 1                      # the target trait
+  tab$gain_oriented <- tab$standardized * sgn
+
+  gain <- NULL
+  if (!is.null(h2) && !is.null(object$target)) {
+    i <- match(object$target, tab$trait)
+    gain <- list(h2  = h2,
+                 S   = tab$differential[i],
+                 GA  = h2 * tab$differential[i],
+                 GAM = 100 * h2 * tab$differential[i] / abs(tab$population[i]))
+  }
+
+  structure(list(selected = sel_names, rows = sel_rows, n = n,
+                 intensity = n / N, table = tab, gain = gain,
+                 target = object$target),
+            class = "ipsi_selection")
+}
+
+
+#' @export
+print.ipsi_selection <- function(x, ...) {
+  cat("IPSI selection: ", x$n, " of ", round(x$n / x$intensity), " genotypes (",
+      round(100 * x$intensity, 1), "%)\n", sep = "")
+  cat(strrep("-", 78), "\n", sep = "")
+  print(format(x$table, digits = 4), row.names = FALSE)
+  cat(strrep("-", 78), "\n", sep = "")
+  cat("gain_oriented is the standardized differential signed so that positive is desirable.\n")
+  if (!is.null(x$gain))
+    cat(sprintf("Predicted genetic advance for %s: h2 = %.3f, S = %.1f, GA = %.1f (%.1f%% of mean)\n",
+                x$target, x$gain$h2, x$gain$S, x$gain$GA, x$gain$GAM))
+  invisible(x)
+}

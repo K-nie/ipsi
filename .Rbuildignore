@@ -1,0 +1,4 @@
+^data-raw$
+^\.Rproj\.user$
+^README\.Rmd$
+^ipsi\.Rproj$
