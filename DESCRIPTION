@@ -21,13 +21,15 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.0.0)
 Imports:
+    grDevices,
+    graphics,
     stats,
-    graphics
+    utils
 Suggests:
     lmtest,
     sandwich,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
-RoxygenNote: 7.3.1
 URL: https://github.com/Nelimor/ipsi
 BugReports: https://github.com/Nelimor/ipsi/issues
+Config/roxygen2/version: 8.1.0
