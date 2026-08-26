@@ -20,6 +20,9 @@
 #'   values are desirable. May be named, in which case it is matched to
 #'   \code{traits} by name.
 #' @param id Optional length-one character naming a genotype identifier column.
+#' @param n_pc How many principal components the weights retain. Passed to
+#'   \code{\link{ipsi_weights}}; ignored when \code{weights} is supplied.
+#'   Defaults to \code{"kaiser"}, every component with an eigenvalue above one.
 #' @param weights Optional \code{ipsi_weights} object or named numeric vector.
 #'   Supply this to apply weights derived elsewhere, for instance from a
 #'   calibration trial, to a population in which the target was not measured.
@@ -42,7 +45,7 @@
 #' }
 #' @export
 ipsi <- function(data, traits, target = NULL, direction, id = NULL,
-                 weights = NULL) {
+                 weights = NULL, n_pc = "kaiser") {
 
   stopifnot(is.data.frame(data))
   if (is.null(weights) && is.null(target))
@@ -63,7 +66,7 @@ ipsi <- function(data, traits, target = NULL, direction, id = NULL,
 
   ## ---- weights ------------------------------------------------------------
   if (is.null(weights)) {
-    w_obj <- ipsi_weights(data, traits, target)
+    w_obj <- ipsi_weights(data, traits, target, n_pc = n_pc)
     w <- stats::setNames(w_obj$weight, w_obj$trait)[traits]
   } else {
     w_obj <- weights

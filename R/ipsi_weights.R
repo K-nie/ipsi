@@ -3,24 +3,38 @@
 #' Computes weights for secondary traits by averaging two normalized sources of
 #' information: the absolute standardized direct effects of each trait on the
 #' target trait, from path coefficient analysis, and each trait's contribution
-#' to the first principal component of the secondary traits.
+#' to the retained principal components of the secondary traits.
 #'
 #' Path analysis weights traits by how directly they act on the target.
 #' Principal component analysis weights them by the independent variation they
 #' carry. The two disagree, and averaging retains both. The target trait is
 #' excluded from the principal component analysis.
 #'
+#' The principal component half of the weight is taken across every retained
+#' component, not the first alone. A trait whose variation loads on a later
+#' component carries real independent information, and a first-component-only
+#' weight discards it. Contributions are pooled across the retained components
+#' in proportion to the variance each one explains, renormalized over the
+#' retained set. Because each component's squared loadings already sum to one,
+#' so does the pooled result.
+#'
 #' @param data A data frame of genotype values, typically BLUPs. One row per
 #'   genotype.
 #' @param traits Character vector naming the secondary trait columns.
 #' @param target Length-one character naming the target trait column, for
 #'   example grain yield.
+#' @param n_pc How many principal components to retain. \code{"kaiser"}, the
+#'   default, keeps every component with an eigenvalue above one. \code{"pc1"}
+#'   keeps only the first, reproducing the behaviour of ipsi 0.1.0. A positive
+#'   whole number keeps that many.
 #'
 #' @return An object of class \code{ipsi_weights}: a data frame with one row per
 #'   trait giving the standardized direct effect, the normalized path weight,
-#'   the first principal component contribution, and the integrated weight.
-#'   Integrated weights sum to one. Attributes carry the regression R squared,
-#'   the residual effect, and the proportion of variance explained by PC1.
+#'   the pooled principal component contribution, and the integrated weight.
+#'   Integrated weights sum to one. Two further columns, \code{pc1_contrib} and
+#'   \code{weight_pc1}, give the first-component-only values for comparison.
+#'   Attributes carry the regression R squared, the residual effect, the number
+#'   of components retained, their eigenvalues, and the variance they explain.
 #'
 #' @examples
 #' \dontrun{
@@ -28,9 +42,14 @@
 #'                   traits = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
 #'                   target = "GY")
 #' w
+#'
+#' ## first component only, as in ipsi 0.1.0
+#' ipsi_weights(hs_blups,
+#'              traits = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
+#'              target = "GY", n_pc = "pc1")
 #' }
 #' @export
-ipsi_weights <- function(data, traits, target) {
+ipsi_weights <- function(data, traits, target, n_pc = "kaiser") {
 
   stopifnot(is.data.frame(data), length(target) == 1L)
   miss <- setdiff(c(traits, target), names(data))
@@ -57,21 +76,38 @@ ipsi_weights <- function(data, traits, target) {
 
   w_path <- abs(direct) / sum(abs(direct))
 
-  ## ---- PC1 contributions: target excluded ---------------------------------
-  pca <- stats::prcomp(z[, traits, drop = FALSE], center = FALSE, scale. = FALSE)
-  load1 <- pca$rotation[, 1]
-  w_pc1 <- load1^2 / sum(load1^2)          # sign of the eigenvector is irrelevant
-  var1 <- (pca$sdev[1]^2) / sum(pca$sdev^2)
+  ## ---- principal components: target excluded ------------------------------
+  pca  <- stats::prcomp(z[, traits, drop = FALSE], center = FALSE, scale. = FALSE)
+  ev   <- pca$sdev^2
+  prop <- ev / sum(ev)
+
+  k <- pc_count(n_pc, ev, length(traits))
+
+  ## Squared eigenvector elements are the contribution of each trait to each
+  ## component. The sign of an eigenvector is arbitrary, so squaring is what
+  ## makes the quantity meaningful. Each column sums to one by construction.
+  contrib <- pca$rotation[traits, seq_len(k), drop = FALSE]^2
+
+  ## Pool across the retained components, weighting each by the share of the
+  ## retained variance it carries. Sums to one without renormalizing.
+  cw   <- prop[seq_len(k)] / sum(prop[seq_len(k)])
+  w_pc <- stats::setNames(as.numeric(contrib %*% cw), traits)
+
+  ## kept for the sensitivity comparison against ipsi 0.1.0
+  w_pc1 <- stats::setNames(pca$rotation[traits, 1]^2, traits)
 
   ## ---- integrate ----------------------------------------------------------
-  w <- 0.5 * (w_path + w_pc1[traits])
+  w     <- 0.5 * (w_path + w_pc[traits])
+  w_old <- 0.5 * (w_path + w_pc1[traits])
 
   out <- data.frame(
     trait       = traits,
     direct      = as.numeric(direct),
     path_weight = as.numeric(w_path),
-    pc1_contrib = as.numeric(w_pc1[traits]),
+    pc_contrib  = as.numeric(w_pc[traits]),
     weight      = as.numeric(w),
+    pc1_contrib = as.numeric(w_pc1[traits]),
+    weight_pc1  = as.numeric(w_old),
     row.names   = NULL,
     stringsAsFactors = FALSE)
   out <- out[order(-out$weight), ]
@@ -81,21 +117,53 @@ ipsi_weights <- function(data, traits, target) {
             class    = c("ipsi_weights", "data.frame"),
             r2       = r2,
             residual = sqrt(1 - r2),
-            pc1_var  = var1,
+            n_pc     = k,
+            eigen    = ev,
+            pc_var   = sum(prop[seq_len(k)]),
+            pc1_var  = prop[1],
             model    = fit,
             target   = target)
 }
 
 
+#--------------------------------------------------------------------------
+# How many components to keep. Split out so the rule is testable on its own
+# and so ipsi() and ipsi_weights() cannot drift apart.
+#--------------------------------------------------------------------------
+pc_count <- function(n_pc, ev, p) {
+
+  k <- if (identical(n_pc, "kaiser")) {
+    ## Kaiser's rule on standardized data: a component worth keeping explains
+    ## more than one trait's worth of variance. The floor is guarded at one,
+    ## since a data set with no eigenvalue above one still needs a weight.
+    max(1L, sum(ev > 1))
+  } else if (identical(n_pc, "pc1")) {
+    1L
+  } else {
+    if (!is.numeric(n_pc) || length(n_pc) != 1L || n_pc != round(n_pc))
+      stop('`n_pc` must be "kaiser", "pc1", or a single whole number')
+    as.integer(n_pc)
+  }
+
+  if (k < 1L || k > p)
+    stop("`n_pc` must be between 1 and the number of traits (", p, ")")
+
+  k
+}
+
+
 #' @export
 print.ipsi_weights <- function(x, ...) {
+  k <- attr(x, "n_pc")
   cat("Integrated trait weights (target: ", attr(x, "target"), ")\n", sep = "")
-  cat(strrep("-", 58), "\n", sep = "")
+  cat(strrep("-", 66), "\n", sep = "")
   print(format(as.data.frame(unclass(x))[, c("trait", "direct", "path_weight",
-                                             "pc1_contrib", "weight")],
+                                             "pc_contrib", "weight")],
                digits = 3), row.names = FALSE)
-  cat(strrep("-", 58), "\n", sep = "")
-  cat(sprintf("regression R2 = %.3f   residual effect = %.3f   PC1 variance = %.1f%%\n",
-              attr(x, "r2"), attr(x, "residual"), 100 * attr(x, "pc1_var")))
+  cat(strrep("-", 66), "\n", sep = "")
+  cat(sprintf("regression R2 = %.3f   residual effect = %.3f\n",
+              attr(x, "r2"), attr(x, "residual")))
+  cat(sprintf("components retained = %d   variance explained = %.1f%%  (PC1 alone %.1f%%)\n",
+              k, 100 * attr(x, "pc_var"), 100 * attr(x, "pc1_var")))
   invisible(x)
 }

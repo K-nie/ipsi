@@ -4,7 +4,15 @@
 \alias{ipsi}
 \title{Fit and apply the Integrated Phenotypic Selection Index}
 \usage{
-ipsi(data, traits, target = NULL, direction, id = NULL, weights = NULL)
+ipsi(
+  data,
+  traits,
+  target = NULL,
+  direction,
+  id = NULL,
+  weights = NULL,
+  n_pc = "kaiser"
+)
 }
 \arguments{
 \item{data}{A data frame of genotype values, typically BLUPs, one row per
@@ -21,6 +29,10 @@ values are desirable. May be named, in which case it is matched to
 \code{traits} by name.}
 
 \item{id}{Optional length-one character naming a genotype identifier column.}
+
+\item{n_pc}{How many principal components the weights retain. Passed to
+\code{\link{ipsi_weights}}; ignored when \code{weights} is supplied.
+Defaults to \code{"kaiser"}, every component with an eigenvalue above one.}
 
 \item{weights}{Optional \code{ipsi_weights} object or named numeric vector.
 Supply this to apply weights derived elsewhere, for instance from a

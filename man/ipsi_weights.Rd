@@ -4,7 +4,7 @@
 \alias{ipsi_weights}
 \title{Derive integrated trait weights}
 \usage{
-ipsi_weights(data, traits, target)
+ipsi_weights(data, traits, target, n_pc = "kaiser")
 }
 \arguments{
 \item{data}{A data frame of genotype values, typically BLUPs. One row per
@@ -14,25 +14,40 @@ genotype.}
 
 \item{target}{Length-one character naming the target trait column, for
 example grain yield.}
+
+\item{n_pc}{How many principal components to retain. \code{"kaiser"}, the
+default, keeps every component with an eigenvalue above one. \code{"pc1"}
+keeps only the first, reproducing the behaviour of ipsi 0.1.0. A positive
+whole number keeps that many.}
 }
 \value{
 An object of class \code{ipsi_weights}: a data frame with one row per
   trait giving the standardized direct effect, the normalized path weight,
-  the first principal component contribution, and the integrated weight.
-  Integrated weights sum to one. Attributes carry the regression R squared,
-  the residual effect, and the proportion of variance explained by PC1.
+  the pooled principal component contribution, and the integrated weight.
+  Integrated weights sum to one. Two further columns, \code{pc1_contrib} and
+  \code{weight_pc1}, give the first-component-only values for comparison.
+  Attributes carry the regression R squared, the residual effect, the number
+  of components retained, their eigenvalues, and the variance they explain.
 }
 \description{
 Computes weights for secondary traits by averaging two normalized sources of
 information: the absolute standardized direct effects of each trait on the
 target trait, from path coefficient analysis, and each trait's contribution
-to the first principal component of the secondary traits.
+to the retained principal components of the secondary traits.
 }
 \details{
 Path analysis weights traits by how directly they act on the target.
 Principal component analysis weights them by the independent variation they
 carry. The two disagree, and averaging retains both. The target trait is
 excluded from the principal component analysis.
+
+The principal component half of the weight is taken across every retained
+component, not the first alone. A trait whose variation loads on a later
+component carries real independent information, and a first-component-only
+weight discards it. Contributions are pooled across the retained components
+in proportion to the variance each one explains, renormalized over the
+retained set. Because each component's squared loadings already sum to one,
+so does the pooled result.
 }
 \examples{
 \dontrun{
@@ -40,5 +55,10 @@ w <- ipsi_weights(hs_blups,
                   traits = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
                   target = "GY")
 w
+
+## first component only, as in ipsi 0.1.0
+ipsi_weights(hs_blups,
+             traits = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
+             target = "GY", n_pc = "pc1")
 }
 }

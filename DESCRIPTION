@@ -1,6 +1,6 @@
 Package: ipsi
 Title: Integrated Phenotypic Selection Index for Multi-Trait Selection
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: c(
     person("C.", "Nelimor", email = "kofilakiba@gmail.com",
            role = c("aut", "cre"),

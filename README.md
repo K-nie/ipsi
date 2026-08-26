@@ -82,9 +82,18 @@ For each secondary trait *t*:
 
 1. **Path weight**: |standardized direct effect on the target| from a multiple
    regression of the target on all secondary traits, normalized to sum to one.
-2. **PC1 weight**: squared loading on the first principal component of the
-   secondary traits, target excluded, divided by the sum of squared loadings.
-3. **Integrated weight**: W(t) = ½ (path weight + PC1 weight).
+2. **PC weight**: squared loading on each retained principal component of the
+   secondary traits, target excluded, pooled across components in proportion to
+   the variance each explains. Components are retained by Kaiser's rule,
+   eigenvalue above one, unless `n_pc` says otherwise. Squared loadings sum to
+   one within a component, so the pooled weight sums to one across traits.
+3. **Integrated weight**: W(t) = ½ (path weight + PC weight).
+
+Version 0.1.0 used the first component alone. That discards traits whose
+variation loads on a later component, which in the maize heat stress data is
+where leaf firing and tassel blast live: together they carry 62.9% of the second
+component under heat stress and 58.0% under combined drought and heat stress.
+Pass `n_pc = "pc1"` to reproduce the old behaviour.
 
 Traits are standardized, then oriented so that higher is better, and the index
 is the weighted sum. A higher score always indicates a more desirable genotype.

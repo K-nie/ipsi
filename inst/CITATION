@@ -6,9 +6,9 @@ bibentry(
   author   = c(person("C.", "Nelimor",
                       comment = c(ORCID = "0000-0001-5112-4917"))),
   year     = "2026",
-  note     = "R package version 0.1.0",
+  note     = "R package version 0.2.0",
   url      = "https://github.com/Nelimor/ipsi",
-  doi      = "10.5281/zenodo.XXXXXXX"
+  doi      = "10.5281/zenodo.21861916"
 )
 
 bibentry(
