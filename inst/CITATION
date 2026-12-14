@@ -13,7 +13,7 @@ bibentry(
 
 bibentry(
   bibtype  = "Unpublished",
-  title    = "Functional weighting of secondary traits for indirect selection in maize under heat and combined drought and heat stress",
+  title    = "Secondary-trait weights transfer across seasons and unrelated germplasm for maize selection under combined drought-heat stress",
   author   = c(person("C.", "Nelimor",
                       comment = c(ORCID = "0000-0001-5112-4917"))),
   year     = "2026",

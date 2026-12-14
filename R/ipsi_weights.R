@@ -31,7 +31,9 @@
 #' @return An object of class \code{ipsi_weights}: a data frame with one row per
 #'   trait giving the standardized direct effect, the normalized path weight,
 #'   the pooled principal component contribution, and the integrated weight.
-#'   Integrated weights sum to one. Two further columns, \code{pc1_contrib} and
+#'   Integrated weights sum to one. A trait with no variation among genotypes
+#'   gets a weight of zero, with a warning, and a missing direct effect.
+#'   Two further columns, \code{pc1_contrib} and
 #'   \code{weight_pc1}, give the first-component-only values for comparison.
 #'   Attributes carry the regression R squared, the residual effect, the number
 #'   of components retained, their eigenvalues, and the variance they explain.
@@ -65,6 +67,25 @@ ipsi_weights <- function(data, traits, target, n_pc = "kaiser") {
     stop("missing values in `traits` or `target`; impute or drop them first")
   if (nrow(d) < 3 * length(traits))
     warning("fewer than three genotypes per trait; path coefficients may be unstable")
+
+  ## A trait with no variation among genotypes carries no information for
+  ## ranking. It is set aside with a weight of zero and the weights are derived
+  ## from the remaining traits.
+  sds  <- vapply(d, stats::sd, numeric(1))
+  flat <- traits[!(sds[traits] > 0)]
+  if (!(sds[target] > 0))
+    stop("the target trait has no variation; weights cannot be derived")
+  if (length(flat)) {
+    warning("no variation in ", paste(flat, collapse = ", "),
+            "; given a weight of zero")
+    all_traits <- traits
+    traits <- setdiff(traits, flat)
+    if (length(traits) < 2L)
+      stop("fewer than two secondary traits vary; weights cannot be derived")
+    d <- d[, c(traits, target), drop = FALSE]
+  } else {
+    all_traits <- traits
+  }
 
   z <- as.data.frame(scale(d))
 
@@ -110,6 +131,11 @@ ipsi_weights <- function(data, traits, target, n_pc = "kaiser") {
     weight_pc1  = as.numeric(w_old),
     row.names   = NULL,
     stringsAsFactors = FALSE)
+  if (length(flat))
+    out <- rbind(out, data.frame(
+      trait = flat, direct = NA_real_, path_weight = 0, pc_contrib = 0,
+      weight = 0, pc1_contrib = 0, weight_pc1 = 0,
+      row.names = NULL, stringsAsFactors = FALSE))
   out <- out[order(-out$weight), ]
   rownames(out) <- NULL
 
@@ -122,7 +148,8 @@ ipsi_weights <- function(data, traits, target, n_pc = "kaiser") {
             pc_var   = sum(prop[seq_len(k)]),
             pc1_var  = prop[1],
             model    = fit,
-            target   = target)
+            target   = target,
+            flat     = flat)
 }
 
 
@@ -154,6 +181,12 @@ pc_count <- function(n_pc, ev, p) {
 
 #' @export
 print.ipsi_weights <- function(x, ...) {
+  need <- c("trait", "direct", "path_weight", "pc_contrib", "weight")
+  if (!all(need %in% names(x)) || is.null(attr(x, "n_pc"))) {
+    ## a subset of the object: print it as a plain data frame
+    print(as.data.frame(unclass(x)), ...)
+    return(invisible(x))
+  }
   k <- attr(x, "n_pc")
   cat("Integrated trait weights (target: ", attr(x, "target"), ")\n", sep = "")
   cat(strrep("-", 66), "\n", sep = "")

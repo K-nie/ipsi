@@ -24,7 +24,9 @@ whole number keeps that many.}
 An object of class \code{ipsi_weights}: a data frame with one row per
   trait giving the standardized direct effect, the normalized path weight,
   the pooled principal component contribution, and the integrated weight.
-  Integrated weights sum to one. Two further columns, \code{pc1_contrib} and
+  Integrated weights sum to one. A trait with no variation among genotypes
+  gets a weight of zero, with a warning, and a missing direct effect.
+  Two further columns, \code{pc1_contrib} and
   \code{weight_pc1}, give the first-component-only values for comparison.
   Attributes carry the regression R squared, the residual effect, the number
   of components retained, their eigenvalues, and the variance they explain.

@@ -1,10 +1,12 @@
 Package: ipsi
 Title: Integrated Phenotypic Selection Index for Multi-Trait Selection
-Version: 0.2.0
+Version: 0.2.1
 Authors@R: c(
     person("C.", "Nelimor", email = "kofilakiba@gmail.com",
            role = c("aut", "cre"),
-           comment = c(ORCID = "0000-0001-5112-4917")))
+           comment = c(ORCID = "0000-0001-5112-4917")),
+    person("Benjamin", "Narh-Madey", role = "ctb",
+           comment = c(ORCID = "0000-0002-6422-2521")))
 Description: Derives trait weights for indirect phenotypic selection by
     combining two complementary sources of information: the direct effects of
     secondary traits on a target trait, obtained by path coefficient analysis,
