@@ -52,15 +52,11 @@ retained set. Because each component's squared loadings already sum to one,
 so does the pooled result.
 }
 \examples{
-\dontrun{
-w <- ipsi_weights(hs_blups,
-                  traits = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
-                  target = "GY")
+hs <- read.csv(system.file("extdata", "hs_blups.csv", package = "ipsi"))
+tr <- c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB")
+w <- ipsi_weights(hs, traits = tr, target = "GY")
 w
 
 ## first component only, as in ipsi 0.1.0
-ipsi_weights(hs_blups,
-             traits = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
-             target = "GY", n_pc = "pc1")
-}
+ipsi_weights(hs, traits = tr, target = "GY", n_pc = "pc1")
 }

@@ -39,17 +39,13 @@
 #'   of components retained, their eigenvalues, and the variance they explain.
 #'
 #' @examples
-#' \dontrun{
-#' w <- ipsi_weights(hs_blups,
-#'                   traits = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
-#'                   target = "GY")
+#' hs <- read.csv(system.file("extdata", "hs_blups.csv", package = "ipsi"))
+#' tr <- c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB")
+#' w <- ipsi_weights(hs, traits = tr, target = "GY")
 #' w
 #'
 #' ## first component only, as in ipsi 0.1.0
-#' ipsi_weights(hs_blups,
-#'              traits = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
-#'              target = "GY", n_pc = "pc1")
-#' }
+#' ipsi_weights(hs, traits = tr, target = "GY", n_pc = "pc1")
 #' @export
 ipsi_weights <- function(data, traits, target, n_pc = "kaiser") {
 

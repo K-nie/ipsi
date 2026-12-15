@@ -66,14 +66,19 @@ variation in that population contributes nothing to the scores. Rows with a
 missing trait value are rejected.
 }
 \examples{
-\dontrun{
-fit <- ipsi(hs_blups,
-            traits    = c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB"),
-            target    = "GY",
-            direction = c("l", "l", "h", "l", "l", "l", "l"),
-            id        = "GENOTYPE")
+hs <- read.csv(system.file("extdata", "hs_blups.csv", package = "ipsi"))
+tr <- c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB")
+dir <- c("l", "l", "h", "l", "l", "l", "l")
+
+## derive weights and score genotypes under heat stress
+fit <- ipsi(hs, traits = tr, target = "GY", direction = dir, id = "GENOTYPE")
 fit
 summary(fit)
 plot(fit)
-}
+
+## apply the heat-stress weights to another population without its yield
+ds <- read.csv(system.file("extdata", "dshs_blups.csv", package = "ipsi"))
+new <- ipsi(ds, traits = tr, direction = dir, id = "GENOTYPE",
+            weights = fit$weights)
+head(new$scores)
 }

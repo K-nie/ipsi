@@ -36,11 +36,15 @@
 #'   predicted genetic advance for the target trait.
 #'
 #' @examples
-#' \dontrun{
-#' sel <- ipsi_select(fit, hs_blups, intensity = 0.185, h2 = 0.683,
-#'                    target_mean = 2089)
+#' hs <- read.csv(system.file("extdata", "hs_blups.csv", package = "ipsi"))
+#' tr <- c("ASI", "PA", "EPP", "EASP", "LD", "LF", "TB")
+#' fit <- ipsi(hs, traits = tr, target = "GY",
+#'             direction = c("l", "l", "h", "l", "l", "l", "l"), id = "GENOTYPE")
+#'
+#' ## the bundled values are BLUP deviations, so the raw grain yield mean
+#' ## (2,089 kg/ha) is supplied for genetic advance as a percentage of the mean
+#' sel <- ipsi_select(fit, hs, intensity = 0.185, h2 = 0.683, target_mean = 2089)
 #' sel
-#' }
 #' @export
 ipsi_select <- function(object, data, n = NULL, intensity = NULL, h2 = NULL,
                         target_mean = NULL) {

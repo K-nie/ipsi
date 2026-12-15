@@ -2,7 +2,7 @@ Package: ipsi
 Title: Integrated Phenotypic Selection Index for Multi-Trait Selection
 Version: 0.2.1
 Authors@R: c(
-    person("C.", "Nelimor", email = "kofilakiba@gmail.com",
+    person("Charles", "Nelimor", email = "cnelimor@yahoo.com",
            role = c("aut", "cre"),
            comment = c(ORCID = "0000-0001-5112-4917")),
     person("Benjamin", "Narh-Madey", role = "ctb",

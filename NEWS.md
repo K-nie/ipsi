@@ -23,6 +23,13 @@
 
 ## Other changes
 
+* Examples run on the bundled data and are no longer wrapped in `\dontrun{}`.
+  They previously referred to an object the package does not provide.
+* The maintainer is listed by full name, Charles Nelimor, with a current
+  email address. The citation and licence use the full name.
+* The citation reads the package version from DESCRIPTION.
+* Added the R-hub workflow for checks on R-devel across Linux, Windows and
+  macOS.
 * `ipsi()` warns when a trait's direct effect on the target runs against its
   stated direction. Such traits are weighted by the size of their effect only.
 * `ipsi_diagnose()` notes when weights were supplied, since its diagnostics then
