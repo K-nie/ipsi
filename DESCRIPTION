@@ -8,10 +8,10 @@ Authors@R: c(
     person("Benjamin", "Narh-Madey", role = "ctb",
            comment = c(ORCID = "0000-0002-6422-2521")))
 Description: Derives trait weights for indirect phenotypic selection by
-    combining two complementary sources of information: the direct effects of
-    secondary traits on a target trait, obtained by path coefficient analysis,
-    and the independent variation those traits carry, obtained by principal
-    component analysis. The two normalized weight vectors are averaged to give
+    combining two complementary sources of information. The first is the
+    direct effects of secondary traits on a target trait, obtained by path
+    coefficient analysis. The second is the independent variation those traits
+    carry, obtained by principal component analysis. The two normalized weight vectors are averaged to give
     environment-specific weights, which are applied to oriented standardized
     trait values to score and rank genotypes. Grain yield, or any other target
     trait, is required to derive the weights but not to apply them, so the

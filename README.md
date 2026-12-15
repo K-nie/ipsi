@@ -99,7 +99,7 @@ For each secondary trait *t*:
 
 Version 0.1.0 used the first component alone. That discards traits whose
 variation loads on a later component, which in the maize heat stress data is
-where leaf firing and tassel blast live: together they carry 62.9% of the second
+where leaf firing and tassel blast live. Together they carry 62.9% of the second
 component under heat stress and 58.0% under combined drought and heat stress.
 Pass `n_pc = "pc1"` to reproduce the old behaviour.
 
